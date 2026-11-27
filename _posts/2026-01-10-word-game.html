@@ -350,6 +350,7 @@ categories: [vibecoding]
         <label>Words:</label>
         <button onclick="setDifficulty('easy')" id="btn-easy" class="control-btn active">Easy</button>
         <button onclick="setDifficulty('medium')" id="btn-medium" class="control-btn">Medium</button>
+        <button onclick="setDifficulty('similar')" id="btn-similar" class="control-btn" title="Tricky: choices look and sound alike (can, cat, cot...)">Similar</button>
     </div>
 
     <div class="controls">
@@ -452,6 +453,62 @@ const defaultWords = {
         { word: 'bicycle', emoji: '🚲' },
         { word: 'dolphin', emoji: '🐬' },
         { word: 'unicorn', emoji: '🦄' },
+    ],
+    similar: [
+        // c- words
+        { word: 'cat', emoji: '🐱' },
+        { word: 'car', emoji: '🚗' },
+        { word: 'can', emoji: '🥫' },
+        { word: 'cap', emoji: '🧢' },
+        { word: 'cup', emoji: '☕' },
+        { word: 'cow', emoji: '🐄' },
+        { word: 'cot', emoji: '🛏️' },
+        // b- words
+        { word: 'bat', emoji: '🦇' },
+        { word: 'bag', emoji: '🎒' },
+        { word: 'ball', emoji: '🏀' },
+        { word: 'bed', emoji: '🛏️' },
+        { word: 'bee', emoji: '🐝' },
+        { word: 'bear', emoji: '🐻' },
+        { word: 'bird', emoji: '🐦' },
+        { word: 'bus', emoji: '🚌' },
+        { word: 'box', emoji: '📦' },
+        { word: 'boat', emoji: '⛵' },
+        { word: 'book', emoji: '📖' },
+        // p- words
+        { word: 'pan', emoji: '🍳' },
+        { word: 'pen', emoji: '🖊️' },
+        { word: 'pin', emoji: '📌' },
+        { word: 'pig', emoji: '🐷' },
+        { word: 'pot', emoji: '🍲' },
+        // h- words
+        { word: 'hat', emoji: '🎩' },
+        { word: 'hen', emoji: '🐔' },
+        { word: 'hand', emoji: '✋' },
+        { word: 'heart', emoji: '❤️' },
+        { word: 'horse', emoji: '🐴' },
+        { word: 'house', emoji: '🏠' },
+        // m- words
+        { word: 'man', emoji: '👨' },
+        { word: 'map', emoji: '🗺️' },
+        { word: 'mop', emoji: '🧹' },
+        { word: 'moon', emoji: '🌙' },
+        { word: 'mouse', emoji: '🐭' },
+        // s- words
+        { word: 'sun', emoji: '☀️' },
+        { word: 'star', emoji: '⭐' },
+        { word: 'sock', 'emoji': '🧦' },
+        { word: 'ship', emoji: '🚢' },
+        // d- words
+        { word: 'dog', emoji: '🐕' },
+        { word: 'duck', emoji: '🦆' },
+        { word: 'door', emoji: '🚪' },
+        { word: 'deer', emoji: '🦌' },
+        // f- words
+        { word: 'fan', emoji: '🪭' },
+        { word: 'fish', emoji: '🐟' },
+        { word: 'frog', emoji: '🐸' },
+        { word: 'fox', emoji: '🦊' },
     ]
 };
 
@@ -484,6 +541,9 @@ const emojiLookup = {
     guitar: '🎸', airplane: '✈️', bicycle: '🚲', train: '🚂', boat: '⛵',
     phone: '📱', computer: '💻', clock: '🕐', key: '🔑', lamp: '💡',
     chair: '🪑', table: '🪑', door: '🚪', window: '🪟', mirror: '🪞',
+    can: '🥫', cap: '🧢', cot: '🛏️', bag: '🎒', box: '📦', pan: '🍳',
+    pen: '🖊️', pin: '📌', pot: '🍲', map: '🗺️', mop: '🧹', sock: '🧦',
+    fan: '🪭', ship: '🚢',
     // People & Body
     baby: '👶', boy: '👦', girl: '👧', man: '👨', woman: '👩',
     hand: '✋', foot: '🦶', eye: '👁️', nose: '👃', ear: '👂', mouth: '👄',
@@ -645,6 +705,8 @@ function saveWords() {
 function updateDifficultyButtons() {
     document.getElementById('btn-easy').classList.remove('active');
     document.getElementById('btn-medium').classList.remove('active');
+    const similarBtn = document.getElementById('btn-similar');
+    if (similarBtn) similarBtn.classList.remove('active');
     let customBtn = document.getElementById('btn-custom');
 
     if (words.custom) {
@@ -664,7 +726,8 @@ function updateDifficultyButtons() {
     if (currentDifficulty === 'custom' && customBtn) {
         customBtn.classList.add('active');
     } else if (currentDifficulty !== 'custom') {
-        document.getElementById('btn-' + currentDifficulty).classList.add('active');
+        const activeBtn = document.getElementById('btn-' + currentDifficulty);
+        if (activeBtn) activeBtn.classList.add('active');
     }
 }
 
@@ -674,7 +737,7 @@ function resetToDefault() {
     currentDifficulty = 'easy';
     const customBtn = document.getElementById('btn-custom');
     if (customBtn) customBtn.remove();
-    document.getElementById('btn-easy').classList.add('active');
+    updateDifficultyButtons();
     updateWordList();
     nextRound();
 }
@@ -733,6 +796,47 @@ function speakWord(word, callback) {
 
 let isProcessing = false;
 
+function getWordSimilarity(w1, w2) {
+    if (w1 === w2) return 0;
+    let score = 0;
+    const minLen = Math.min(w1.length, w2.length);
+
+    // Common prefix bonus (can/cat/cot, bat/bag/ball)
+    let prefix = 0;
+    for (let i = 0; i < minLen; i++) {
+        if (w1[i] === w2[i]) prefix++;
+        else break;
+    }
+    if (prefix >= 2) score += 30 + prefix * 5;
+    else if (prefix === 1) score += 15;
+
+    // Common suffix / rhyme bonus (cat/bat/hat)
+    let suffix = 0;
+    for (let i = 1; i <= minLen; i++) {
+        if (w1[w1.length - i] === w2[w2.length - i]) suffix++;
+        else break;
+    }
+    score += suffix * 4;
+
+    // Same length bonus
+    if (w1.length === w2.length) score += 4;
+    else if (Math.abs(w1.length - w2.length) === 1) score += 2;
+
+    // Shared character multiset bonus
+    const counts = {};
+    for (const ch of w1) counts[ch] = (counts[ch] || 0) + 1;
+    let shared = 0;
+    for (const ch of w2) {
+        if (counts[ch] > 0) {
+            shared++;
+            counts[ch]--;
+        }
+    }
+    score += shared * 2;
+
+    return score;
+}
+
 function nextRound() {
     isProcessing = false;
     const wordList = words[currentDifficulty];
@@ -747,9 +851,22 @@ function nextRound() {
 
     let choices = [currentWord];
     const others = wordList.filter(w => w.word !== currentWord.word);
-    const shuffledOthers = shuffle(others);
-    for (let i = 0; i < numChoices - 1 && i < shuffledOthers.length; i++) {
-        choices.push(shuffledOthers[i]);
+
+    if (currentDifficulty === 'similar') {
+        // Group by similarity score with random tie-breaker
+        const scored = others.map(item => ({
+            item,
+            score: getWordSimilarity(currentWord.word, item.word) + Math.random() * 2
+        })).sort((a, b) => b.score - a.score);
+
+        for (let i = 0; i < numChoices - 1 && i < scored.length; i++) {
+            choices.push(scored[i].item);
+        }
+    } else {
+        const shuffledOthers = shuffle(others);
+        for (let i = 0; i < numChoices - 1 && i < shuffledOthers.length; i++) {
+            choices.push(shuffledOthers[i]);
+        }
     }
     choices = shuffle(choices);
 
