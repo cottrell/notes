@@ -1,7 +1,7 @@
 title: Notes
 description: Curated ~2% of notes
 author: David Cottrell
-baseurl: "/notes"
+baseurl: ""
 url: "https://cottrell.github.io"
 
 theme: minima
