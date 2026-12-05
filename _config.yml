@@ -31,3 +31,18 @@ kramdown:
 
 github_username: cottrell
 # linkedin_username: dcottrell
+
+exclude:
+  - backlog/
+  - notes/
+  - graphify-out/
+  - AGENTS.md
+  - TODO.md
+  - style.md
+  - ops.yaml
+  - draft.sh
+  - install.sh
+  - Makefile
+  - vendor/
+  - Gemfile
+  - Gemfile.lock
