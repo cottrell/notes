@@ -10,3 +10,4 @@ vendor/
 
 graphify-out/
 .aiswarm/session-ids.json
+/backlog/
